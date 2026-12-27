@@ -88,6 +88,21 @@
       ],
       "additionalProperties": false
     },
+    "ActivityTypeEnum": {
+      "type": "string",
+      "enum": [
+        "Hiking",
+        "Running",
+        "Cycling",
+        "Backpacking",
+        "Skiing",
+        "Other"
+      ]
+    },
+    "BlankEnum": {
+      "type": "string",
+      "const": ""
+    },
     "Photo": {
       "type": "object",
       "properties": {
@@ -95,82 +110,159 @@
           "type": "integer"
         },
         "title": {
-          "anyOf": [
-            {
-              "type": "string",
-              "maxLength": 255
-            },
-            {
-              "type": "null"
-            }
-          ]
+          "type": "string",
+          "maxLength": 255
         },
         "url": {
           "type": "string",
           "maxLength": 1000
         },
         "latitude": {
-          "type": "number"
+          "type": [
+            "number",
+            "null"
+          ]
         },
         "longitude": {
-          "type": "number"
+          "type": [
+            "number",
+            "null"
+          ]
         },
         "route_id": {
           "type": "integer"
+        },
+        "has_gps": {
+          "type": "boolean",
+          "description": "Return True if the photo has GPS coordinates."
+        },
+        "taken_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "taken_at_timezone": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Return the local IANA zone used to interpret owner-entered photo time."
         }
       },
       "required": [
         "id",
         "url",
-        "route_id"
+        "route_id",
+        "has_gps",
+        "taken_at_timezone"
       ],
       "additionalProperties": false
     },
-    "Route": {
+    "RouteList": {
       "type": "object",
       "properties": {
         "id": {
           "type": "integer"
         },
         "title": {
-          "anyOf": [
-            {
-              "type": "string",
-              "maxLength": 255
-            },
-            {
-              "type": "null"
-            }
-          ]
+          "type": "string",
+          "maxLength": 255
         },
         "activity_date": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "activity_type": {
-          "type": "string",
-          "maxLength": 100
-        },
-        "distance": {
-          "type": "string",
-          "pattern": "^-?\\d{0,8}(?:\\.\\d{0,2})?$"
-        },
-        "notes": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "route_link": {
           "anyOf": [
             {
               "type": "string",
-              "maxLength": 500
+              "format": "date-time"
             },
             {
               "type": "null"
             }
           ]
+        },
+        "activity_type": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "Hiking",
+                "Running",
+                "Cycling",
+                "Backpacking",
+                "Skiing",
+                "Other"
+              ]
+            },
+            {
+              "type": "string",
+              "const": ""
+            }
+          ]
+        },
+        "distance": {
+          "type": "number"
+        },
+        "duration": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": -9223372036854776000,
+              "maximum": 9223372036854776000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "avg_pace": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^-?\\d{0,4}(?:\\.\\d{0,2})?$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "elevation_gain": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^-?\\d{0,6}(?:\\.\\d{0,2})?$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "arcgis_item_id": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "track_point_count": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": -9223372036854776000,
+              "maximum": 9223372036854776000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "notes": {
+          "type": "string"
+        },
+        "route_link": {
+          "type": "string",
+          "maxLength": 500
         },
         "owner": {
           "type": "string",
@@ -188,147 +280,304 @@
                 "type": "integer"
               },
               "title": {
-                "anyOf": [
-                  {
-                    "type": "string",
-                    "maxLength": 255
-                  },
-                  {
-                    "type": "null"
-                  }
-                ]
+                "type": "string",
+                "maxLength": 255
               },
               "url": {
                 "type": "string",
                 "maxLength": 1000
               },
               "latitude": {
-                "type": "number"
+                "type": [
+                  "number",
+                  "null"
+                ]
               },
               "longitude": {
-                "type": "number"
+                "type": [
+                  "number",
+                  "null"
+                ]
               },
               "route_id": {
                 "type": "integer"
+              },
+              "has_gps": {
+                "type": "boolean",
+                "description": "Return True if the photo has GPS coordinates."
+              },
+              "taken_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "taken_at_timezone": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Return the local IANA zone used to interpret owner-entered photo time."
               }
             },
             "required": [
               "id",
               "url",
-              "route_id"
+              "route_id",
+              "has_gps",
+              "taken_at_timezone"
             ],
             "additionalProperties": false
           }
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updated_at": {
+          "type": "string",
+          "format": "date-time"
         }
       },
       "required": [
         "id",
-        "activity_date",
-        "activity_type",
+        "title",
+        "distance",
         "owner",
-        "photos"
+        "photos",
+        "created_at",
+        "updated_at"
       ],
       "additionalProperties": false
     },
-    "RouteWriteRequest": {
+    "RouteCreateRequest": {
       "type": "object",
       "properties": {
         "title": {
-          "anyOf": [
-            {
-              "type": "string",
-              "maxLength": 255
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "activity_date": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "activity_type": {
           "type": "string",
           "minLength": 1,
-          "maxLength": 100
+          "maxLength": 255
         },
-        "distance": {
-          "type": "string",
-          "pattern": "^-?\\d{0,8}(?:\\.\\d{0,2})?$"
-        },
-        "notes": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "route_link": {
+        "activity_date": {
           "anyOf": [
             {
               "type": "string",
-              "maxLength": 500
+              "format": "date-time"
             },
             {
               "type": "null"
             }
           ]
+        },
+        "activity_type": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "Hiking",
+                "Running",
+                "Cycling",
+                "Backpacking",
+                "Skiing",
+                "Other"
+              ]
+            },
+            {
+              "type": "string",
+              "const": ""
+            }
+          ]
+        },
+        "distance": {
+          "type": "number"
+        },
+        "duration": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": -9223372036854776000,
+              "maximum": 9223372036854776000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "avg_pace": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^-?\\d{0,4}(?:\\.\\d{0,2})?$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "elevation_gain": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^-?\\d{0,6}(?:\\.\\d{0,2})?$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "arcgis_item_id": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "track_point_count": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": -9223372036854776000,
+              "maximum": 9223372036854776000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "geojson": {
+          "anyOf": [
+            {},
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "notes": {
+          "type": "string"
+        },
+        "route_link": {
+          "type": "string",
+          "maxLength": 500
         },
         "is_public": {
           "type": "boolean"
         }
       },
       "required": [
-        "activity_date",
-        "activity_type"
+        "title",
+        "distance"
       ],
       "additionalProperties": false
     },
-    "RouteWrite": {
+    "RouteCreate": {
       "type": "object",
       "properties": {
         "id": {
           "type": "integer"
         },
         "title": {
-          "anyOf": [
-            {
-              "type": "string",
-              "maxLength": 255
-            },
-            {
-              "type": "null"
-            }
-          ]
+          "type": "string",
+          "maxLength": 255
         },
         "activity_date": {
-          "type": "string",
-          "format": "date-time"
-        },
-        "activity_type": {
-          "type": "string",
-          "maxLength": 100
-        },
-        "distance": {
-          "type": "string",
-          "pattern": "^-?\\d{0,8}(?:\\.\\d{0,2})?$"
-        },
-        "notes": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "route_link": {
           "anyOf": [
             {
               "type": "string",
-              "maxLength": 500
+              "format": "date-time"
             },
             {
               "type": "null"
             }
           ]
+        },
+        "activity_type": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "Hiking",
+                "Running",
+                "Cycling",
+                "Backpacking",
+                "Skiing",
+                "Other"
+              ]
+            },
+            {
+              "type": "string",
+              "const": ""
+            }
+          ]
+        },
+        "distance": {
+          "type": "number"
+        },
+        "duration": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": -9223372036854776000,
+              "maximum": 9223372036854776000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "avg_pace": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^-?\\d{0,4}(?:\\.\\d{0,2})?$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "elevation_gain": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^-?\\d{0,6}(?:\\.\\d{0,2})?$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "arcgis_item_id": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "track_point_count": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": -9223372036854776000,
+              "maximum": 9223372036854776000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "geojson": {
+          "anyOf": [
+            {},
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "notes": {
+          "type": "string"
+        },
+        "route_link": {
+          "type": "string",
+          "maxLength": 500
         },
         "is_public": {
           "type": "boolean"
@@ -336,59 +585,328 @@
       },
       "required": [
         "id",
-        "activity_date",
-        "activity_type"
+        "title",
+        "distance"
       ],
       "additionalProperties": false
     },
-    "PatchedRouteWriteRequest": {
+    "Route": {
       "type": "object",
       "properties": {
+        "id": {
+          "type": "integer"
+        },
         "title": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "activity_date": {
           "anyOf": [
             {
               "type": "string",
-              "maxLength": 255
+              "format": "date-time"
             },
             {
               "type": "null"
             }
           ]
         },
-        "activity_date": {
+        "activity_type": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "Hiking",
+                "Running",
+                "Cycling",
+                "Backpacking",
+                "Skiing",
+                "Other"
+              ]
+            },
+            {
+              "type": "string",
+              "const": ""
+            }
+          ]
+        },
+        "distance": {
+          "type": "number"
+        },
+        "duration": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": -9223372036854776000,
+              "maximum": 9223372036854776000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "avg_pace": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^-?\\d{0,4}(?:\\.\\d{0,2})?$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "elevation_gain": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^-?\\d{0,6}(?:\\.\\d{0,2})?$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "arcgis_item_id": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "track_point_count": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": -9223372036854776000,
+              "maximum": 9223372036854776000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "notes": {
+          "type": "string"
+        },
+        "route_link": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "owner": {
+          "type": "string",
+          "format": "email"
+        },
+        "is_public": {
+          "type": "boolean"
+        },
+        "photos": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "title": {
+                "type": "string",
+                "maxLength": 255
+              },
+              "url": {
+                "type": "string",
+                "maxLength": 1000
+              },
+              "latitude": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "longitude": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "route_id": {
+                "type": "integer"
+              },
+              "has_gps": {
+                "type": "boolean",
+                "description": "Return True if the photo has GPS coordinates."
+              },
+              "taken_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "taken_at_timezone": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "Return the local IANA zone used to interpret owner-entered photo time."
+              }
+            },
+            "required": [
+              "id",
+              "url",
+              "route_id",
+              "has_gps",
+              "taken_at_timezone"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "created_at": {
           "type": "string",
           "format": "date-time"
         },
-        "activity_type": {
+        "updated_at": {
           "type": "string",
-          "minLength": 1,
-          "maxLength": 100
+          "format": "date-time"
         },
-        "distance": {
-          "type": "string",
-          "pattern": "^-?\\d{0,8}(?:\\.\\d{0,2})?$"
-        },
-        "notes": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "route_link": {
+        "geojson": {
           "anyOf": [
-            {
-              "type": "string",
-              "maxLength": 500
-            },
+            {},
             {
               "type": "null"
             }
           ]
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "distance",
+        "owner",
+        "photos",
+        "created_at",
+        "updated_at"
+      ],
+      "additionalProperties": false
+    },
+    "PatchedRouteUpdateRequest": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "activity_type": {
+          "type": "string",
+          "enum": [
+            "Hiking",
+            "Running",
+            "Cycling",
+            "Backpacking",
+            "Skiing",
+            "Other"
+          ]
+        },
+        "notes": {
+          "type": "string"
         },
         "is_public": {
           "type": "boolean"
         }
       },
+      "additionalProperties": false
+    },
+    "PatchedPhotoUpdateRequest": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "taken_at": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "ParseGpxRequestRequest": {
+      "type": "object",
+      "properties": {
+        "file": {}
+      },
+      "required": [
+        "file"
+      ],
+      "additionalProperties": false
+    },
+    "ParseGpxResponse": {
+      "type": "object",
+      "properties": {
+        "arcgis_item_id": {
+          "type": "string"
+        },
+        "geojson": {},
+        "date": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "distance_m": {
+          "type": "number"
+        },
+        "duration_s": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "avg_pace_decimal": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "elevation_gain_m": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "track_point_count": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "arcgis_item_id",
+        "date",
+        "distance_m",
+        "duration_s",
+        "avg_pace_decimal",
+        "elevation_gain_m",
+        "track_point_count"
+      ],
       "additionalProperties": false
     }
   },
@@ -405,20 +923,38 @@
     "AuthStatus": {
       "$ref": "#/definitions/AuthStatus"
     },
+    "ActivityTypeEnum": {
+      "$ref": "#/definitions/ActivityTypeEnum"
+    },
+    "BlankEnum": {
+      "$ref": "#/definitions/BlankEnum"
+    },
     "Photo": {
       "$ref": "#/definitions/Photo"
+    },
+    "RouteList": {
+      "$ref": "#/definitions/RouteList"
+    },
+    "RouteCreateRequest": {
+      "$ref": "#/definitions/RouteCreateRequest"
+    },
+    "RouteCreate": {
+      "$ref": "#/definitions/RouteCreate"
     },
     "Route": {
       "$ref": "#/definitions/Route"
     },
-    "RouteWriteRequest": {
-      "$ref": "#/definitions/RouteWriteRequest"
+    "PatchedRouteUpdateRequest": {
+      "$ref": "#/definitions/PatchedRouteUpdateRequest"
     },
-    "RouteWrite": {
-      "$ref": "#/definitions/RouteWrite"
+    "PatchedPhotoUpdateRequest": {
+      "$ref": "#/definitions/PatchedPhotoUpdateRequest"
     },
-    "PatchedRouteWriteRequest": {
-      "$ref": "#/definitions/PatchedRouteWriteRequest"
+    "ParseGpxRequestRequest": {
+      "$ref": "#/definitions/ParseGpxRequestRequest"
+    },
+    "ParseGpxResponse": {
+      "$ref": "#/definitions/ParseGpxResponse"
     }
   },
   "title": "API Schemas",

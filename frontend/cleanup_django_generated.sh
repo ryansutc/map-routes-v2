@@ -31,6 +31,13 @@ sed -i 's/const BlankEnum = z\.unknown();/const BlankEnum = z.literal("");/' "$F
 sed -i 's/const NullEnum = z\.unknown();/const NullEnum = z.literal(null);/' "$FILE"
 echo "✅ Fixed BlankEnum and NullEnum (openapi-zod-client codegen bug workaround)"
 
+# Zodios 10's public endpoint types target Zod 3. Keep generated schemas on
+# Zod 4 and adapt only their endpoint type boundary. Runtime parsing still
+# calls safeParseAsync, which is supported by both versions.
+sed -i '/^import { z } from "zod";$/a import type * as z3 from "zod/v3";\n\ntype ZodiosSchema<S extends z.ZodType> = z3.ZodType<z.output<S>, z3.ZodTypeDef, z.input<S>>;\nconst toZodiosSchema = <S extends z.ZodType>(schema: S): ZodiosSchema<S> => schema as unknown as ZodiosSchema<S>;' "$FILE"
+perl -pi -e 's/^(\s*(?:response|schema):\s*)(.*?)(,?)\s*$/$1toZodiosSchema($2)$3/' "$FILE"
+echo "✅ Added the Zod 4 to Zodios endpoint type adapter"
+
 # openapi-zod-client emits unescaped backticks in multiline enum descriptions.
 perl -0pi -e 's/ActivityTypeEnum\.describe\(`.*?`\)/ActivityTypeEnum/sg' "$FILE"
 perl -0pi -e 's/\n+\z/\n/' "$FILE"

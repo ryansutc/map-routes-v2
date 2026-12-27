@@ -1,5 +1,9 @@
 import { makeApi } from "@zodios/core";
 import { z } from "zod";
+import type * as z3 from "zod/v3";
+
+type ZodiosSchema<S extends z.ZodType> = z3.ZodType<z.output<S>, z3.ZodTypeDef, z.input<S>>;
+const toZodiosSchema = <S extends z.ZodType>(schema: S): ZodiosSchema<S> => schema as unknown as ZodiosSchema<S>;
 
 
 
@@ -45,12 +49,10 @@ export const endpoints = makeApi([
 		alias: "auth_google_retrieve",
 		description: `Redirect to the Google OAuth2 login URL.`,
 		requestFormat: "json",
-		response: z.void(),
-		errors: [
+		response: toZodiosSchema(z.void()),		errors: [
 			{
 				status: 302,
-				schema: z.unknown()
-			},
+				schema: toZodiosSchema(z.unknown())			},
 		]
 	},
 	{
@@ -63,19 +65,16 @@ export const endpoints = makeApi([
 			{
 				name: "body",
 				type: "Body",
-				schema: LoginRequest
-			},
+				schema: toZodiosSchema(LoginRequest)			},
 		],
-		response: JwtAuthResponse,
-	},
+		response: toZodiosSchema(JwtAuthResponse),	},
 	{
 		method: "post",
 		path: "/api/auth/logout/",
 		alias: "auth_logout_create",
 		description: `Return a logout confirmation response.`,
 		requestFormat: "json",
-		response: z.unknown(),
-	},
+		response: toZodiosSchema(z.unknown()),	},
 	{
 		method: "post",
 		path: "/api/auth/register-jwt/",
@@ -86,27 +85,23 @@ export const endpoints = makeApi([
 			{
 				name: "body",
 				type: "Body",
-				schema: RegisterRequest
-			},
+				schema: toZodiosSchema(RegisterRequest)			},
 		],
-		response: JwtAuthResponse,
-	},
+		response: toZodiosSchema(JwtAuthResponse),	},
 	{
 		method: "get",
 		path: "/api/auth/status/",
 		alias: "auth_status_retrieve",
 		description: `Return authentication status and email for the current user.`,
 		requestFormat: "json",
-		response: AuthStatus,
-	},
+		response: toZodiosSchema(AuthStatus),	},
 	{
 		method: "get",
 		path: "/api/route/",
 		alias: "route_list",
 		description: `API view to list routes visible to the user or create a new route.`,
 		requestFormat: "json",
-		response: z.array(RouteList),
-	},
+		response: toZodiosSchema(z.array(RouteList)),	},
 	{
 		method: "post",
 		path: "/api/route/",
@@ -117,11 +112,9 @@ export const endpoints = makeApi([
 			{
 				name: "body",
 				type: "Body",
-				schema: RouteCreateRequest
-			},
+				schema: toZodiosSchema(RouteCreateRequest)			},
 		],
-		response: RouteCreate,
-	},
+		response: toZodiosSchema(RouteCreate),	},
 	{
 		method: "get",
 		path: "/api/route/:id/",
@@ -132,11 +125,9 @@ export const endpoints = makeApi([
 			{
 				name: "id",
 				type: "Path",
-				schema: z.number().int()
-			},
+				schema: toZodiosSchema(z.number().int())			},
 		],
-		response: Route,
-	},
+		response: toZodiosSchema(Route),	},
 	{
 		method: "patch",
 		path: "/api/route/:id/",
@@ -147,16 +138,13 @@ export const endpoints = makeApi([
 			{
 				name: "body",
 				type: "Body",
-				schema: PatchedRouteUpdateRequest
-			},
+				schema: toZodiosSchema(PatchedRouteUpdateRequest)			},
 			{
 				name: "id",
 				type: "Path",
-				schema: z.number().int()
-			},
+				schema: toZodiosSchema(z.number().int())			},
 		],
-		response: Route,
-	},
+		response: toZodiosSchema(Route),	},
 	{
 		method: "delete",
 		path: "/api/route/:id/",
@@ -167,11 +155,9 @@ export const endpoints = makeApi([
 			{
 				name: "id",
 				type: "Path",
-				schema: z.number().int()
-			},
+				schema: toZodiosSchema(z.number().int())			},
 		],
-		response: z.void(),
-	},
+		response: toZodiosSchema(z.void()),	},
 	{
 		method: "post",
 		path: "/api/route/:id/photos/",
@@ -182,11 +168,9 @@ export const endpoints = makeApi([
 			{
 				name: "id",
 				type: "Path",
-				schema: z.number().int()
-			},
+				schema: toZodiosSchema(z.number().int())			},
 		],
-		response: Photo,
-	},
+		response: toZodiosSchema(Photo),	},
 	{
 		method: "patch",
 		path: "/api/route/:id/photos/:photo_pk/",
@@ -197,21 +181,17 @@ export const endpoints = makeApi([
 			{
 				name: "body",
 				type: "Body",
-				schema: PatchedPhotoUpdateRequest
-			},
+				schema: toZodiosSchema(PatchedPhotoUpdateRequest)			},
 			{
 				name: "id",
 				type: "Path",
-				schema: z.number().int()
-			},
+				schema: toZodiosSchema(z.number().int())			},
 			{
 				name: "photo_pk",
 				type: "Path",
-				schema: z.number().int()
-			},
+				schema: toZodiosSchema(z.number().int())			},
 		],
-		response: Photo,
-	},
+		response: toZodiosSchema(Photo),	},
 	{
 		method: "delete",
 		path: "/api/route/:id/photos/:photo_pk/",
@@ -222,16 +202,13 @@ export const endpoints = makeApi([
 			{
 				name: "id",
 				type: "Path",
-				schema: z.number().int()
-			},
+				schema: toZodiosSchema(z.number().int())			},
 			{
 				name: "photo_pk",
 				type: "Path",
-				schema: z.number().int()
-			},
+				schema: toZodiosSchema(z.number().int())			},
 		],
-		response: z.void(),
-	},
+		response: toZodiosSchema(z.void()),	},
 	{
 		method: "post",
 		path: "/api/route/parse-gpx/",
@@ -242,9 +219,7 @@ export const endpoints = makeApi([
 			{
 				name: "body",
 				type: "Body",
-				schema: z.object({ file: z.instanceof(File) })
-			},
+				schema: toZodiosSchema(z.object({ file: z.instanceof(File) }))			},
 		],
-		response: ParseGpxResponse,
-	},
+		response: toZodiosSchema(ParseGpxResponse),	},
 ]);
