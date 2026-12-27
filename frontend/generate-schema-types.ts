@@ -1,5 +1,5 @@
 import { writeFileSync } from "fs";
-import { zodToJsonSchema } from "zod-to-json-schema";
+import { z } from "zod";
 import { schemas } from "./src/generatedtypes/django_generated";
 
 /**
@@ -9,10 +9,8 @@ import { schemas } from "./src/generatedtypes/django_generated";
  */
 const definitions = Object.fromEntries(
   Object.entries(schemas).map(([key, schema]) => {
-    const jsonSchema = zodToJsonSchema(schema, key);
-    // Extract the actual definition from the generated schema
-
-    return [key, jsonSchema.definitions?.[key] || jsonSchema];
+    const jsonSchema = z.toJSONSchema(schema, { target: "draft-7" });
+    return [key, jsonSchema];
   }),
 );
 
