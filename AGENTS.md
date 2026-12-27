@@ -21,10 +21,13 @@
 
 ### API Client
 
-- Using Zodios (OpenAPI + Zod) for type-safe client
-- Client instance in `src/api/` (axiosInstance, axiosClient)
-- Queries/mutations use TanStack Query (react-query)
-- Regenerate types whenever backend API changes (models, serializers, views).
+- Use `openapi-fetch` for typed API requests and TanStack Query for query caching and mutation state.
+- The backend OpenAPI document is the contract source. Its committed snapshot is `frontend/docs/schema.json`; generated TypeScript types live in `frontend/src/api/generated/schema.d.ts`.
+- After backend API changes, intentionally refresh the snapshot and regenerate types with `pnpm run schema` from `frontend/`. To regenerate from the committed snapshot without a running backend, use `pnpm run schema-types`.
+- Keep endpoint calls explicit. Use the configured client in `frontend/src/api/client.ts` and handle `{ data, error, response }` through `frontend/src/api/request.ts` so HTTP failures reject consistently and retain useful status information.
+- Preserve per-request bearer token lookup, credentials, timeout behavior, and centralized API error logging when changing the client.
+- API DTO aliases in `frontend/src/types/api.ts` should come from generated OpenAPI components rather than generated Zod schemas. Do not add runtime response validation unless a separate product requirement calls for it.
+- The Zodios migration is in progress. Until its write and photo phases are complete, legacy Axios/Zodios call sites may remain; follow [the migration plan](docs/plans/openapi-fetch-migration.md) when changing those paths. Remove Zod only after confirming no non-API frontend feature still uses it.
 
 ## Portability
 

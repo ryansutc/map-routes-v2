@@ -12,6 +12,7 @@ import type { PropsWithChildren } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useStore } from "@/state/store";
+import { ApiError } from "@/api/request";
 
 import AppShell from "./AppShell";
 
@@ -20,9 +21,9 @@ const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
 }));
 
-vi.mock("@/api/axiosClient", () => ({
-  zodiosAPI: {
-    auth_logout_create: mocks.logout,
+vi.mock("@/api/client", () => ({
+  apiClient: {
+    POST: mocks.logout,
   },
 }));
 
@@ -51,11 +52,7 @@ describe("AppShell sign out", () => {
   });
 
   it("clears client credentials when logout rejects an expired token", async () => {
-    mocks.logout.mockRejectedValue({
-      isAxiosError: true,
-      message: "Request failed with status code 401",
-      response: { status: 401 },
-    });
+    mocks.logout.mockRejectedValue(new ApiError(401, null));
     const queryClient = new QueryClient();
 
     render(
@@ -80,11 +77,7 @@ describe("AppShell sign out", () => {
   });
 
   it("retains client credentials when logout fails unexpectedly", async () => {
-    mocks.logout.mockRejectedValue({
-      isAxiosError: true,
-      message: "Request failed with status code 500",
-      response: { status: 500 },
-    });
+    mocks.logout.mockRejectedValue(new ApiError(500, null));
     const queryClient = new QueryClient();
 
     render(

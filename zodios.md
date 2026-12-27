@@ -1,88 +1,45 @@
-# Django → Zodios Type Generation Pipeline
+# Frontend API Type Generation
 
-A custom way to generate type-safe frontend usage of an API automatically. See 
+The frontend is migrating from Zodios to `openapi-fetch`. The backend OpenAPI document remains the API contract source. See [the migration plan](docs/plans/openapi-fetch-migration.md) for the staged work and compatibility requirements.
 
-## Full Workflow
+## Current pipeline
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                        DJANGO BACKEND                           │
-│                                                                 │
-│  DRF Serializers  ──►  drf-spectacular  ──►  /api/schema/       │
-│  (models.py,           (AutoSchema)          (OpenAPI 3.0 YAML) │
-│   serializers.py)                                               │
-└───────────────────────────────┬─────────────────────────────────┘
-                                │  (download/curl)
-                                ▼
-                    frontend/docs/schema.json
-                    (OpenAPI 3.0 spec in JSON)
-```
-
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                       FRONTEND PIPELINE                         │
-│                                                                 │
-│   schema.json                                                   │
-│       │                                                         │
-│       │  [1] pnpm run schema-to-zod                             │
-│       │      openapi-zod-client                                 │
-│       ▼                                                         │
-│   django_generated.ts  ◄────── Zod schemas + Zodios endpoints  │
-│   (src/generatedtypes/)        (makeApi, z.object, etc.)        │
-│       │                                                         │
-│       │  [2] pnpm run schema-zod-to-json                        │
-│       │      generate-schema-types.ts (tsx)                     │
-│       ▼                                                         │
-│   docs/schema_json.json  ◄──── zodToJsonSchema                 │
-│                                                                 │
-│       │  [3] pnpm run schema-json-to-ts                         │
-│       │      json2ts                                            │
-│       ▼                                                         │
-│   src/types/django_api_types.ts  ◄── plain TypeScript types     │
-└─────────────────────────────────────────────────────────────────┘
+```text
+Django REST Framework
+        │
+        ▼
+ /api/schema/?format=json
+        │  pnpm run schema-fetch
+        ▼
+frontend/docs/schema.json   (committed OpenAPI snapshot)
+        │  pnpm run schema-types
+        ▼
+frontend/src/api/generated/schema.d.ts
+        │
+        ├── `paths` types used by `openapi-fetch`
+        └── `components["schemas"]` used by DTO aliases in `src/types/api.ts`
 ```
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                     RUNTIME USAGE                               │
-│                                                                 │
-│   django_generated.ts                                           │
-│       └── endpoints  ──►  Zodios(BACKEND_DOMAIN, endpoints)     │
-│                               (axiosClient.ts)                  │
-│                               │                                 │
-│                               ▼                                 │
-│                           zodiosAPI  ──►  React hooks           │
-│                                          (useRoute, useRoutes)  │
-└─────────────────────────────────────────────────────────────────┘
-```
+The configured client is in `frontend/src/api/client.ts`. It applies the backend base URL, credentials, per-request bearer token lookup, timeout, and API error logging. `frontend/src/api/request.ts` handles `openapi-fetch` result objects and exposes typed errors to callers. TanStack Query continues to own query caching and mutation state.
 
----
+## Commands
 
-## Step-by-step commands
+Run commands from `frontend/`.
 
-**Step 1** — Export the OpenAPI schema from the running Django server:
+To regenerate types offline from the committed schema snapshot:
 
 ```bash
-# With Django running on port 8000:
-curl http://localhost:8000/api/schema/ > frontend/docs/schema.json
+pnpm run schema-types
 ```
 
-**Step 2** — Run fetch + Zod generation from `frontend/`:
+After a backend API change, refresh the snapshot from a running local backend and regenerate types:
 
 ```bash
 pnpm run schema
 ```
 
-Which executes in sequence:
+`schema` runs `schema-fetch` followed by `schema-types`. Review both the snapshot and generated type diff when updating the API contract. Normal builds and CI should use the committed snapshot and must not require a running backend.
 
-| Sub-command     | Tool                 | Input → Output                                                |
-| --------------- | -------------------- | ------------------------------------------------------------- |
-| `schema-fetch`  | `curl`               | `http://localhost:8000/api/schema/` → `docs/schema.json`      |
-| `schema-to-zod` | `openapi-zod-client` | `docs/schema.json` → `src/generatedtypes/django_generated.ts` |
+## Migration status
 
-The following steps are available separately and can be run individually if needed:
-
-| Sub-command          | Tool                           | Input → Output                                          |
-| -------------------- | ------------------------------ | ------------------------------------------------------- |
-| `schema-zod-to-json` | `tsx generate-schema-types.ts` | `django_generated.ts` → `docs/schema_json.json`         |
-| `schema-json-to-ts`  | `json2ts`                      | `docs/schema.json` → `src/types/django_api_types.ts`    |
+Route list/detail reads, GPX parsing, auth status, and logout use the new client. Route writes and remaining photo operations are still being migrated; legacy Axios/Zodios call sites and generated Zodios files remain until the later plan phases remove them. The old `schema-zod-to-json` and `schema-json-to-ts` scripts are not part of the new generation workflow and are scheduled for removal in the documentation cleanup phase.

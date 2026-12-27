@@ -1,4 +1,5 @@
-import { zodiosAPI } from "@/api/axiosClient";
+import { apiClient } from "@/api/client";
+import { unwrapApiResult } from "@/api/request";
 import {
   clearClientAuthentication,
   isUnauthorizedError,
@@ -19,7 +20,9 @@ export default function MainWrapper({ children }: React.PropsWithChildren) {
   useEffect(() => {
     async function checkStatus() {
       try {
-        const userInfo = await zodiosAPI.auth_status_retrieve();
+        const userInfo = await unwrapApiResult(
+          apiClient.GET("/api/auth/status/"),
+        );
         // The OAuth callback page may have set auth state directly (from the
         // redirect token) while this request was in flight. Don't let a
         // stale response that predates the token clobber that newer state.
