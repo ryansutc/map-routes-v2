@@ -1,5 +1,6 @@
-import { zodiosAPI } from "@/api/axiosClient";
-import { axiosInstance } from "@/api/axiosInstance";
+import { apiClient } from "@/api/client";
+import { unwrapApiResult } from "@/api/request";
+import { uploadPhoto } from "@/api/uploadPhoto";
 import {
   classifyTimedPhotoEligibility,
   type TimedPhotoExclusionReason,
@@ -9,8 +10,10 @@ import { routeQueryKey, useRoute } from "@/hooks/useRoute";
 import { useToast } from "@/hooks/useToast";
 import { useStore } from "@/state/store";
 import type { PhotoDto } from "@/types/api";
-import { formatDateTimeForZone, zonedLocalDateTimeToIso } from "@/utils/datetimeHelpers";
-import { PHOTO_UPLOAD_TIMEOUT } from "@/utils/environment";
+import {
+  formatDateTimeForZone,
+  zonedLocalDateTimeToIso,
+} from "@/utils/datetimeHelpers";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import DeleteIcon from "@mui/icons-material/Delete";
 import UploadIcon from "@mui/icons-material/Upload";
@@ -29,7 +32,11 @@ import {
   Typography,
 } from "@mui/material";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { createFileRoute, useBlocker, useNavigate } from "@tanstack/react-router";
+import {
+  createFileRoute,
+  useBlocker,
+  useNavigate,
+} from "@tanstack/react-router";
 import { nanoid } from "nanoid";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDropzone } from "react-dropzone";
@@ -67,21 +74,6 @@ type QueuedPhoto = {
   error?: string;
 };
 
-async function uploadPhoto(routeId: number, queued: QueuedPhoto): Promise<PhotoDto> {
-  const formData = new FormData();
-  formData.append("file", queued.file);
-  if (queued.title.trim()) formData.append("title", queued.title.trim());
-  const response = await axiosInstance.post<PhotoDto>(
-    `/api/route/${routeId}/photos/`,
-    formData,
-    {
-      headers: { "Content-Type": "multipart/form-data" },
-      timeout: PHOTO_UPLOAD_TIMEOUT,
-    },
-  );
-  return response.data;
-}
-
 function formatPhotoTakenAt(
   photo: Pick<PhotoDto, "taken_at" | "taken_at_timezone">,
   fallbackTimeZone: string,
@@ -104,7 +96,9 @@ function PhotoEditor() {
   const [queue, setQueue] = useState<QueuedPhoto[]>([]);
   const queueRef = useRef<QueuedPhoto[]>([]);
   const [titleDrafts, setTitleDrafts] = useState<Record<number, string>>({});
-  const [takenAtDrafts, setTakenAtDrafts] = useState<Record<number, string>>({});
+  const [takenAtDrafts, setTakenAtDrafts] = useState<Record<number, string>>(
+    {},
+  );
   const [busyPhotoId, setBusyPhotoId] = useState<number | null>(null);
   const [uploading, setUploading] = useState(false);
   const [pageError, setPageError] = useState<string | null>(null);
@@ -139,9 +133,12 @@ function PhotoEditor() {
       photoId: number;
       changes: { title?: string; taken_at?: string | null };
     }) =>
-      zodiosAPI.route_photos_partial_update(changes, {
-        params: { id: routeId, photo_pk: photoId },
-      }),
+      unwrapApiResult(
+        apiClient.PATCH("/api/route/{id}/photos/{photo_pk}/", {
+          params: { path: { id: routeId, photo_pk: photoId } },
+          body: changes,
+        }),
+      ),
   });
 
   useEffect(() => {
@@ -165,10 +162,15 @@ function PhotoEditor() {
   }, [browserTimeZone, route]);
 
   useEffect(() => {
-    if (!route || !user || route.owner === user || redirectedRef.current) return;
+    if (!route || !user || route.owner === user || redirectedRef.current)
+      return;
     redirectedRef.current = true;
     enqueueError("Only the route owner can edit this route.");
-    void navigate({ to: "/routes/$routeId", params: { routeId }, replace: true });
+    void navigate({
+      to: "/routes/$routeId",
+      params: { routeId },
+      replace: true,
+    });
   }, [enqueueError, navigate, route, routeId, user]);
 
   useEffect(() => {
@@ -199,13 +201,18 @@ function PhotoEditor() {
   useBlocker({
     shouldBlockFn: () => {
       if (allowNavigationRef.current) return false;
-      return !window.confirm("Leave without uploading or saving your photo changes?");
+      return !window.confirm(
+        "Leave without uploading or saving your photo changes?",
+      );
     },
     enableBeforeUnload: hasUnsavedWork,
     disabled: !hasUnsavedWork,
   });
 
-  const remainingCapacity = Math.max(0, MAX_PHOTOS - (route?.photos.length ?? 0) - queue.length);
+  const remainingCapacity = Math.max(
+    0,
+    MAX_PHOTOS - (route?.photos.length ?? 0) - queue.length,
+  );
   const onDrop = useCallback(
     (files: File[]) => {
       const selected = files.slice(0, remainingCapacity).map((file) => ({
@@ -240,7 +247,10 @@ function PhotoEditor() {
     if (title !== (photo.title ?? "")) changes.title = title;
     if (localTakenAt !== originalLocalTakenAt && localTakenAt) {
       try {
-        changes.taken_at = zonedLocalDateTimeToIso(localTakenAt, interpretationTimeZone);
+        changes.taken_at = zonedLocalDateTimeToIso(
+          localTakenAt,
+          interpretationTimeZone,
+        );
       } catch (conversionError) {
         setPageError((conversionError as Error).message);
         return;
@@ -264,7 +274,9 @@ function PhotoEditor() {
       await refreshRoute();
       enqueueSnackbar("Photo changes saved", "success");
     } catch (mutationError) {
-      setPageError((mutationError as Error).message || "Could not save the photo changes.");
+      setPageError(
+        (mutationError as Error).message || "Could not save the photo changes.",
+      );
     } finally {
       setBusyPhotoId(null);
     }
@@ -275,13 +287,17 @@ function PhotoEditor() {
     setBusyPhotoId(photo.id);
     setPageError(null);
     try {
-      await zodiosAPI.route_photos_destroy(undefined, {
-        params: { id: routeId, photo_pk: photo.id },
-      });
+      await unwrapApiResult(
+        apiClient.DELETE("/api/route/{id}/photos/{photo_pk}/", {
+          params: { path: { id: routeId, photo_pk: photo.id } },
+        }),
+      );
       await refreshRoute();
       enqueueSnackbar("Photo deleted", "success");
     } catch (mutationError) {
-      setPageError((mutationError as Error).message || "Could not delete the photo.");
+      setPageError(
+        (mutationError as Error).message || "Could not delete the photo.",
+      );
     } finally {
       setBusyPhotoId(null);
     }
@@ -299,7 +315,9 @@ function PhotoEditor() {
       await refreshRoute();
       enqueueSnackbar("Photo date and time cleared", "success");
     } catch (mutationError) {
-      setPageError((mutationError as Error).message || "Could not clear the photo time.");
+      setPageError(
+        (mutationError as Error).message || "Could not clear the photo time.",
+      );
     } finally {
       setBusyPhotoId(null);
     }
@@ -319,13 +337,17 @@ function PhotoEditor() {
     for (const item of queue) {
       setQueue((current) =>
         current.map((queued) =>
-          queued.id === item.id ? { ...queued, status: "uploading", error: undefined } : queued,
+          queued.id === item.id
+            ? { ...queued, status: "uploading", error: undefined }
+            : queued,
         ),
       );
       try {
-        await uploadPhoto(routeId, item);
+        await uploadPhoto(routeId, item.file, item.title.trim() || undefined);
         URL.revokeObjectURL(item.previewUrl);
-        setQueue((current) => current.filter((queued) => queued.id !== item.id));
+        setQueue((current) =>
+          current.filter((queued) => queued.id !== item.id),
+        );
       } catch (uploadError) {
         setQueue((current) =>
           current.map((queued) =>
@@ -362,7 +384,10 @@ function PhotoEditor() {
       </Box>
     );
   }
-  if (error) return <Alert severity="error">Could not load this route: {error.message}</Alert>;
+  if (error)
+    return (
+      <Alert severity="error">Could not load this route: {error.message}</Alert>
+    );
   if (!route || route.owner !== user) return null;
 
   return (
@@ -391,7 +416,11 @@ function PhotoEditor() {
       </Stack>
 
       {pageError && (
-        <Alert severity="error" onClose={() => setPageError(null)} sx={{ mb: 2 }}>
+        <Alert
+          severity="error"
+          onClose={() => setPageError(null)}
+          sx={{ mb: 2 }}
+        >
           {pageError}
         </Alert>
       )}
@@ -404,7 +433,8 @@ function PhotoEditor() {
           mb: 3,
           textAlign: "center",
           borderStyle: "dashed",
-          cursor: remainingCapacity > 0 && !uploading ? "pointer" : "not-allowed",
+          cursor:
+            remainingCapacity > 0 && !uploading ? "pointer" : "not-allowed",
           bgcolor: isDragActive ? "action.hover" : "background.paper",
         }}
       >
@@ -419,11 +449,20 @@ function PhotoEditor() {
 
       {queue.length > 0 && (
         <Box sx={{ mb: 4 }}>
-          <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mb: 1 }}>
-            <Typography variant="h6">Ready to upload ({queue.length})</Typography>
+          <Stack
+            direction="row"
+            justifyContent="space-between"
+            alignItems="center"
+            sx={{ mb: 1 }}
+          >
+            <Typography variant="h6">
+              Ready to upload ({queue.length})
+            </Typography>
             <Button
               variant="contained"
-              startIcon={uploading ? <CircularProgress size={16} /> : <UploadIcon />}
+              startIcon={
+                uploading ? <CircularProgress size={16} /> : <UploadIcon />
+              }
               onClick={() => void uploadQueuedPhotos()}
               disabled={uploading}
             >
@@ -443,7 +482,12 @@ function PhotoEditor() {
                   component="img"
                   src={item.previewUrl}
                   alt={item.file.name}
-                  sx={{ width: "100%", height: 150, objectFit: "cover", borderRadius: 1 }}
+                  sx={{
+                    width: "100%",
+                    height: 150,
+                    objectFit: "cover",
+                    borderRadius: 1,
+                  }}
                 />
                 <TextField
                   label="Title (optional)"
@@ -463,7 +507,12 @@ function PhotoEditor() {
                   sx={{ mt: 1 }}
                   disabled={item.status === "uploading"}
                 />
-                <Stack direction="row" justifyContent="space-between" alignItems="center" mt={1}>
+                <Stack
+                  direction="row"
+                  justifyContent="space-between"
+                  alignItems="center"
+                  mt={1}
+                >
                   <Chip
                     size="small"
                     label={
@@ -513,8 +562,7 @@ function PhotoEditor() {
             const takenAtDraft = takenAtDrafts[photo.id] ?? "";
             const photoDirty =
               draft !== (photo.title ?? "") ||
-              takenAtDraft !==
-                formatPhotoTakenAt(photo, browserTimeZone);
+              takenAtDraft !== formatPhotoTakenAt(photo, browserTimeZone);
             const busy = busyPhotoId === photo.id;
             const eligibility = photoEligibilityById.get(photo.id);
             return (
@@ -523,9 +571,19 @@ function PhotoEditor() {
                   component="img"
                   src={photo.url}
                   alt={photo.title || "Route photo"}
-                  sx={{ width: "100%", height: 170, objectFit: "cover", borderRadius: 1 }}
+                  sx={{
+                    width: "100%",
+                    height: 170,
+                    objectFit: "cover",
+                    borderRadius: 1,
+                  }}
                 />
-                <Stack direction="row" alignItems="center" spacing={1} sx={{ mt: 1 }}>
+                <Stack
+                  direction="row"
+                  alignItems="center"
+                  spacing={1}
+                  sx={{ mt: 1 }}
+                >
                   <Chip
                     size="small"
                     label={photo.has_gps ? "GPS available" : "No GPS"}

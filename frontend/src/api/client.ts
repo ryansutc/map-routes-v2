@@ -2,7 +2,7 @@ import createClient from "openapi-fetch";
 import type { paths } from "@/api/generated/schema";
 import { API_TIMEOUT, BACKEND_DOMAIN } from "@/utils/environment";
 
-function createFetchWithTimeout(timeout: number): typeof fetch {
+export function createFetchWithTimeout(timeout: number): typeof fetch {
   return async (input, init) => {
     const timeoutSignal = AbortSignal.timeout(timeout);
     const signal = init?.signal

@@ -1,4 +1,5 @@
-import { zodiosAPI } from "@/api/axiosClient";
+import { apiClient } from "@/api/client";
+import { unwrapApiResult } from "@/api/request";
 import { routeQueryKey } from "@/hooks/useRoute";
 import { useToast } from "@/hooks/useToast";
 import {
@@ -24,18 +25,16 @@ interface DeleteRouteSectionProps {
 }
 
 function deletionErrorMessage(error: unknown) {
+  const apiData =
+    typeof error === "object" && error !== null && "data" in error
+      ? error.data
+      : null;
   const apiDetail =
-    typeof error === "object" &&
-    error !== null &&
-    "response" in error &&
-    typeof error.response === "object" &&
-    error.response !== null &&
-    "data" in error.response &&
-    typeof error.response.data === "object" &&
-    error.response.data !== null &&
-    "detail" in error.response.data &&
-    typeof error.response.data.detail === "string"
-      ? error.response.data.detail
+    typeof apiData === "object" &&
+    apiData !== null &&
+    "detail" in apiData &&
+    typeof apiData.detail === "string"
+      ? apiData.detail
       : null;
   const detail = apiDetail ?? (error instanceof Error ? error.message : null);
   return detail
@@ -56,10 +55,18 @@ export function DeleteRouteSection({
   const deletionInFlightRef = useRef(false);
 
   const deleteRoute = useMutation({
-    mutationFn: () => zodiosAPI.route_destroy(undefined, { params: { id: routeId } }),
+    mutationFn: () =>
+      unwrapApiResult(
+        apiClient.DELETE("/api/route/{id}/", {
+          params: { path: { id: routeId } },
+        }),
+      ),
     onSuccess: async () => {
       onBeforeNavigate();
-      queryClient.removeQueries({ queryKey: routeQueryKey(routeId), exact: true });
+      queryClient.removeQueries({
+        queryKey: routeQueryKey(routeId),
+        exact: true,
+      });
       await queryClient.invalidateQueries({ queryKey: ["routes"] });
       enqueueSnackbar("Route deleted", "success");
       setDialogOpen(false);
@@ -86,7 +93,8 @@ export function DeleteRouteSection({
           Delete route
         </Typography>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
-          Permanently remove this route and all of its hosted track and photo data.
+          Permanently remove this route and all of its hosted track and photo
+          data.
         </Typography>
         <Collapse in={deleteRoute.isError}>
           <Alert severity="error" sx={{ mb: 2 }}>
@@ -110,10 +118,13 @@ export function DeleteRouteSection({
         }}
         aria-labelledby="delete-route-dialog-title"
       >
-        <DialogTitle id="delete-route-dialog-title">Delete “{routeTitle}”?</DialogTitle>
+        <DialogTitle id="delete-route-dialog-title">
+          Delete “{routeTitle}”?
+        </DialogTitle>
         <DialogContent>
           <Typography>
-            This route, its track, and photos will be permanently removed. This cannot be undone.
+            This route, its track, and photos will be permanently removed. This
+            cannot be undone.
           </Typography>
           <Collapse in={deleteRoute.isError}>
             <Alert severity="error" sx={{ mt: 2 }}>
@@ -122,7 +133,10 @@ export function DeleteRouteSection({
           </Collapse>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setDialogOpen(false)} disabled={deleteRoute.isPending}>
+          <Button
+            onClick={() => setDialogOpen(false)}
+            disabled={deleteRoute.isPending}
+          >
             Cancel
           </Button>
           <Button

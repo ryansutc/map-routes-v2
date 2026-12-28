@@ -41,7 +41,7 @@ Replace the frontend's Zodios client and generated Zod runtime schemas with a sm
 3. Review optional, nullable, enum, and multipart fields in generated types against actual DRF behavior. Adjust backend schema generation only if the current schema is inaccurate, and regenerate types after any backend schema change.
 4. Update tests and mocks for write operations, including partial updates and delete flows.
 
-**Review outcome:** all normal API operations are typed and all photo upload/update/delete flows retain their current behavior.
+**Review outcome:** route create/update/delete and photo metadata update/delete use the typed client. Photo uploads use a shared multipart helper because the current OpenAPI schema omits their request body; the helper retains per-request bearer auth, credentials, timeout, and centralized API error logging.
 
 ## Phase 4: Remove Zodios and align frontend docs
 
