@@ -1,13 +1,8 @@
-import axios from "axios";
-
 import { ApiError } from "@/api/request";
 import { useStore } from "@/state/store";
 
 export function isUnauthorizedError(error: unknown): boolean {
-  return (
-    (error instanceof ApiError && error.status === 401) ||
-    (axios.isAxiosError(error) && error.response?.status === 401)
-  );
+  return error instanceof ApiError && error.status === 401;
 }
 
 /**

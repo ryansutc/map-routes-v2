@@ -1,5 +1,5 @@
-import { schemas } from "@/generatedtypes/django_generated";
 import { useStore } from "@/state/store";
+import type { RouteResponseDto } from "@/types/api";
 import { formatDate } from "@/utils/datetimeHelpers";
 import { formatDistance, formatElevation } from "@/utils/units";
 import EditIcon from "@mui/icons-material/Edit";
@@ -14,10 +14,6 @@ import {
   Typography,
 } from "@mui/material";
 import { useNavigate } from "@tanstack/react-router";
-import type { z } from "zod";
-
-type Route = z.infer<typeof schemas.Route>;
-
 export function RouteInfoSkeleton() {
   return (
     <Box sx={{ p: 2 }}>
@@ -39,7 +35,7 @@ export default function RouteInfoContainer({
   routeItem,
   isOwner = false,
 }: {
-  routeItem: Route;
+  routeItem: RouteResponseDto;
   isOwner?: boolean;
 }) {
   const units = useStore((s) => s.units);

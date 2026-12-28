@@ -26,8 +26,8 @@
 - After backend API changes, intentionally refresh the snapshot and regenerate types with `pnpm run schema` from `frontend/`. To regenerate from the committed snapshot without a running backend, use `pnpm run schema-types`.
 - Keep endpoint calls explicit. Use the configured client in `frontend/src/api/client.ts` and handle `{ data, error, response }` through `frontend/src/api/request.ts` so HTTP failures reject consistently and retain useful status information.
 - Preserve per-request bearer token lookup, credentials, timeout behavior, and centralized API error logging when changing the client.
-- API DTO aliases in `frontend/src/types/api.ts` should come from generated OpenAPI components rather than generated Zod schemas. Do not add runtime response validation unless a separate product requirement calls for it.
-- The Zodios migration is in progress. Until its write and photo phases are complete, legacy Axios/Zodios call sites may remain; follow [the migration plan](docs/plans/openapi-fetch-migration.md) when changing those paths. Remove Zod only after confirming no non-API frontend feature still uses it.
+- API DTO aliases in `frontend/src/types/api.ts` should come from generated OpenAPI components. Do not add runtime response validation unless a separate product requirement calls for it.
+- Frontend API requests use `openapi-fetch` with generated types from `frontend/docs/schema.json`. Do not add Axios/Zodios clients or runtime Zod validation for API responses without a separate product requirement.
 
 ## Portability
 

@@ -51,7 +51,7 @@ Replace the frontend's Zodios client and generated Zod runtime schemas with a sm
 4. Search the frontend for `zodios`, `django_generated`, and API-response Zod parsing to confirm no obsolete path remains.
 5. Run the existing frontend typecheck, lint, unit tests, and production build. Manually inspect the generated diff and verify API calls against the local DRF schema/backend where available.
 
-**Review outcome:** no Zodios runtime or generated Zod API schemas remain; generated types and docs describe the new workflow.
+**Review outcome:** no Zodios runtime or generated Zod API schemas remain; the frontend uses OpenAPI-generated DTO types, and docs and scripts describe the new workflow.
 
 ## Risks and notes
 

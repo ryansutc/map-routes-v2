@@ -1,4 +1,4 @@
-import { schemas } from "@/generatedtypes/django_generated";
+import type { PhotoDto } from "@/types/api";
 import { resolvePhotoUrl } from "@/utils/dropboxImgHelpers";
 import {
   Box,
@@ -11,10 +11,6 @@ import {
   Typography,
 } from "@mui/material";
 import { useCallback } from "react";
-import type { z } from "zod";
-
-type Photo = z.infer<typeof schemas.Photo>;
-
 const navigationButtonSx = {
   position: "absolute",
   color: "white",
@@ -34,7 +30,7 @@ export function PhotoLightbox({
   onStopPlayback,
   navigationEnabled = true,
 }: {
-  photos: Photo[];
+  photos: PhotoDto[];
   index: number | null;
   onIndexChange: (index: number) => void;
   onClose: () => void;
@@ -200,7 +196,7 @@ export default function PhotoGallery({
   photos,
   onPhotoClick,
 }: {
-  photos: Photo[];
+  photos: PhotoDto[];
   onPhotoClick: (index: number) => void;
 }) {
   if (!photos.length) return null;
