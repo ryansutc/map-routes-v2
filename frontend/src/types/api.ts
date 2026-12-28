@@ -1,18 +1,13 @@
-import { schemas } from "@/generatedtypes/django_generated";
-import { z } from "zod";
+import type { components } from "@/api/generated/schema";
 
-/**
- * TypeScript types extracted from auto-generated Zod schemas
- * These types are inferred from the schemas and will automatically
- * stay in sync when the schemas are regenerated.
- */
+/** DTO aliases backed by the generated OpenAPI components. */
 
-export type PhotoDto = z.infer<typeof schemas.Photo>;
-export type ParseGpxResponse = z.infer<typeof schemas.ParseGpxResponse>;
-export type RouteListResponseDto = z.infer<typeof schemas.RouteList>;
-export type RouteResponseDto = z.infer<typeof schemas.Route>;
-export type RouteWriteDto = z.infer<typeof schemas.RouteCreate>;
-export type LoginModel = z.infer<typeof schemas.LoginRequest>;
-export type JwtAuthResponse = z.infer<typeof schemas.JwtAuthResponse>;
-export type RegisterModel = z.infer<typeof schemas.RegisterRequest>;
-export type AuthStatusResponse = z.infer<typeof schemas.AuthStatus>;
+export type PhotoDto = components["schemas"]["Photo"];
+export type ParseGpxResponse = components["schemas"]["ParseGpxResponse"];
+export type RouteListResponseDto = components["schemas"]["RouteList"];
+export type RouteResponseDto = components["schemas"]["Route"];
+export type RouteWriteDto = components["schemas"]["RouteCreateRequest"];
+export type LoginModel = components["schemas"]["LoginRequest"];
+export type JwtAuthResponse = components["schemas"]["JwtAuthResponse"];
+export type RegisterModel = components["schemas"]["RegisterRequest"];
+export type AuthStatusResponse = components["schemas"]["AuthStatus"];

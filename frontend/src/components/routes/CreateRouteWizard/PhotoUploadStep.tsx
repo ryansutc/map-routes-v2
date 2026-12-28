@@ -1,9 +1,8 @@
-import { zodiosAPI } from "@/api/axiosClient";
-import { axiosInstance } from "@/api/axiosInstance";
+import { apiClient } from "@/api/client";
+import { unwrapApiResult } from "@/api/request";
+import { uploadPhoto } from "@/api/uploadPhoto";
 import LayerController from "@/components/map/LayerController";
 import MapContainer from "@/components/map/MapContainer";
-import type { PhotoDto } from "@/types/api";
-import { PHOTO_UPLOAD_TIMEOUT } from "@/utils/environment";
 import Point from "@arcgis/core/geometry/Point";
 import Graphic from "@arcgis/core/Graphic";
 import GraphicsLayer from "@arcgis/core/layers/GraphicsLayer";
@@ -55,21 +54,6 @@ type Props = {
 
 const MAX_PHOTOS = 20;
 
-async function uploadPhotoFile(routeId: number, file: File, title?: string): Promise<PhotoDto> {
-  const formData = new FormData();
-  formData.append("file", file);
-  if (title) formData.append("title", title);
-  const res = await axiosInstance.post<PhotoDto>(
-    `/api/route/${routeId}/photos/`,
-    formData,
-    {
-      headers: { "Content-Type": "multipart/form-data" },
-      timeout: PHOTO_UPLOAD_TIMEOUT,
-    },
-  );
-  return res.data;
-}
-
 export default function PhotoUploadStep({ wizardState, onBack }: Props) {
   const navigate = useNavigate();
   const [queue, setQueue] = useState<QueueItem[]>([]);
@@ -85,25 +69,29 @@ export default function PhotoUploadStep({ wizardState, onBack }: Props) {
   const createRoute = useMutation({
     mutationFn: () => {
       const p = wizardState.parsed!;
-      return zodiosAPI.route_create({
-        title: wizardState.title,
-        activity_date: p.date,
-        activity_type: wizardState.activityType || undefined,
-        distance: p.distance_m,
-        duration: p.duration_s ?? undefined,
-        avg_pace:
-          p.avg_pace_decimal != null
-            ? p.avg_pace_decimal.toFixed(2)
-            : undefined,
-        elevation_gain:
-          p.elevation_gain_m != null
-            ? p.elevation_gain_m.toFixed(2)
-            : undefined,
-        arcgis_item_id: p.arcgis_item_id,
-        geojson: p.geojson,
-        notes: wizardState.notes || undefined,
-        is_public: wizardState.isPublic,
-      });
+      return unwrapApiResult(
+        apiClient.POST("/api/route/", {
+          body: {
+            title: wizardState.title,
+            activity_date: p.date,
+            activity_type: wizardState.activityType || undefined,
+            distance: p.distance_m,
+            duration: p.duration_s ?? undefined,
+            avg_pace:
+              p.avg_pace_decimal != null
+                ? p.avg_pace_decimal.toFixed(2)
+                : undefined,
+            elevation_gain:
+              p.elevation_gain_m != null
+                ? p.elevation_gain_m.toFixed(2)
+                : undefined,
+            arcgis_item_id: p.arcgis_item_id,
+            geojson: p.geojson,
+            notes: wizardState.notes || undefined,
+            is_public: wizardState.isPublic,
+          },
+        }),
+      );
     },
   });
 
@@ -155,15 +143,26 @@ export default function PhotoUploadStep({ wizardState, onBack }: Props) {
     const item = queue.find((q) => q.id === id);
     if (!item) return;
     setQueue((prev) =>
-      prev.map((q) => (q.id === id ? { ...q, status: "uploading", errorMsg: undefined } : q)),
+      prev.map((q) =>
+        q.id === id ? { ...q, status: "uploading", errorMsg: undefined } : q,
+      ),
     );
     try {
-      const photo = await uploadPhotoFile(createdRouteId, item.file, item.title || undefined);
+      const photo = await uploadPhoto(
+        createdRouteId,
+        item.file,
+        item.title || undefined,
+      );
       const hasGps = photo.has_gps;
       setQueue((prev) =>
         prev.map((q) =>
           q.id === id
-            ? { ...q, status: hasGps ? "placed" : "no-gps", lat: photo.latitude ?? undefined, lng: photo.longitude ?? undefined }
+            ? {
+                ...q,
+                status: hasGps ? "placed" : "no-gps",
+                lat: photo.latitude ?? undefined,
+                lng: photo.longitude ?? undefined,
+              }
             : q,
         ),
       );
@@ -174,7 +173,11 @@ export default function PhotoUploadStep({ wizardState, onBack }: Props) {
       setQueue((prev) =>
         prev.map((q) =>
           q.id === id
-            ? { ...q, status: "error", errorMsg: (err as Error)?.message ?? "Upload failed" }
+            ? {
+                ...q,
+                status: "error",
+                errorMsg: (err as Error)?.message ?? "Upload failed",
+              }
             : q,
         ),
       );
@@ -215,7 +218,11 @@ export default function PhotoUploadStep({ wizardState, onBack }: Props) {
         prev.map((q) => (q.id === item.id ? { ...q, status: "uploading" } : q)),
       );
       try {
-        const photo = await uploadPhotoFile(routeId, item.file, item.title || undefined);
+        const photo = await uploadPhoto(
+          routeId,
+          item.file,
+          item.title || undefined,
+        );
         const hasGps = photo.has_gps;
         setQueue((prev) =>
           prev.map((q) =>
@@ -400,7 +407,9 @@ export default function PhotoUploadStep({ wizardState, onBack }: Props) {
                     }}
                   />
                   <Box sx={{ flex: 1, minWidth: 0 }}>
-                    <Typography variant="body2" noWrap>{item.file.name}</Typography>
+                    <Typography variant="body2" noWrap>
+                      {item.file.name}
+                    </Typography>
                     {item.status === "pending" && !isPublishing && (
                       <TextField
                         size="small"

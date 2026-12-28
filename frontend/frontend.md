@@ -2,12 +2,17 @@
 
 - **Router**: TanStack Router (v1) with file-based routing in `src/routes/`
 - **State**: Zustand for global state (`src/state/store.ts`)
-- **Data Fetching**: TanStack Query with Zodios API client (code-generated from OpenAPI schema)
+- **Data Fetching**: TanStack Query with a typed `openapi-fetch` client
 - **UI**: Material-UI (v7)
 - **Mapping**: ArcGIS (`@arcgis/core`)
-- **Validation**: Zod
 
-Generated types from OpenAPI schema are in `src/generatedtypes/` (run `pnpm run schema` to regenerate).
+The committed OpenAPI snapshot is `docs/schema.json`. Generated TypeScript API
+types live in `src/api/generated/schema.d.ts`; regenerate them with
+`pnpm run schema-types` from the snapshot, or refresh the snapshot from a
+running backend with `pnpm run schema`.
+
+See the [frontend API guide](../frontend-api.md) for request handling and type
+generation details.
 
 ## Development
 

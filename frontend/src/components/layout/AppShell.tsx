@@ -16,7 +16,8 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import type { MouseEvent, PropsWithChildren } from "react";
 import { useState } from "react";
 
-import { zodiosAPI } from "@/api/axiosClient";
+import { apiClient } from "@/api/client";
+import { unwrapApiResult } from "@/api/request";
 import {
   clearClientAuthentication,
   isUnauthorizedError,
@@ -52,7 +53,7 @@ function AppShellContent({ children }: PropsWithChildren) {
     handleMenuClose();
     setSignOutError(null);
     try {
-      await zodiosAPI.auth_logout_create(undefined);
+      await unwrapApiResult(apiClient.POST("/api/auth/logout/"));
     } catch (e) {
       if (!isUnauthorizedError(e)) {
         console.error("Sign-out request failed:", e);

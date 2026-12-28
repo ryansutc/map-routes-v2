@@ -1,4 +1,5 @@
-import { zodiosAPI } from "@/api/axiosClient";
+import { apiClient } from "@/api/client";
+import { unwrapApiResult } from "@/api/request";
 import { useStore } from "@/state/store";
 import { useQuery } from "@tanstack/react-query";
 
@@ -14,7 +15,8 @@ export function useRoutes() {
 
   return useQuery({
     queryKey: [...ROUTES_QUERY_KEY, user, userIsAuthenticated] as const,
-    queryFn: () => zodiosAPI.route_list(),
+    queryFn: ({ signal }) =>
+      unwrapApiResult(apiClient.GET("/api/route/", { signal })),
     staleTime: 24 * 60 * 60 * 1000, // 24 hours
     gcTime: 24 * 60 * 60 * 1000, // 24 hours
   });

@@ -6,6 +6,7 @@ import type { PropsWithChildren } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useStore } from "@/state/store";
+import { ApiError } from "@/api/request";
 
 import MainWrapper from "./MainWrapper";
 
@@ -13,9 +14,9 @@ const mocks = vi.hoisted(() => ({
   getAuthStatus: vi.fn(),
 }));
 
-vi.mock("@/api/axiosClient", () => ({
-  zodiosAPI: {
-    auth_status_retrieve: mocks.getAuthStatus,
+vi.mock("@/api/client", () => ({
+  apiClient: {
+    GET: mocks.getAuthStatus,
   },
 }));
 
@@ -50,11 +51,7 @@ describe("MainWrapper authentication startup", () => {
   });
 
   it("treats a rejected stored token as a signed-out session", async () => {
-    mocks.getAuthStatus.mockRejectedValue({
-      isAxiosError: true,
-      message: "Request failed with status code 401",
-      response: { status: 401 },
-    });
+    mocks.getAuthStatus.mockRejectedValue(new ApiError(401, null));
 
     renderMainWrapper({ children: <div>Public routes</div> });
 
@@ -71,11 +68,7 @@ describe("MainWrapper authentication startup", () => {
   });
 
   it("keeps unexpected startup failures distinguishable", async () => {
-    mocks.getAuthStatus.mockRejectedValue({
-      isAxiosError: true,
-      message: "Request failed with status code 500",
-      response: { status: 500 },
-    });
+    mocks.getAuthStatus.mockRejectedValue(new ApiError(500, null));
 
     renderMainWrapper({ children: <div>Public routes</div> });
 

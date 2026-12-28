@@ -11,15 +11,19 @@ const mocks = vi.hoisted(() => ({
   parseGpx: vi.fn(),
 }));
 
-vi.mock("@/api/axiosClient", () => ({
-  zodiosAPI: {
-    route_parse_gpx_create: mocks.parseGpx,
-  },
+vi.mock("@/api/client", () => ({
+  createApiClient: () => ({ POST: mocks.parseGpx }),
 }));
 
 describe("useParseGpx", () => {
-  it("uses a 10 second timeout for GPX parsing", async () => {
-    mocks.parseGpx.mockResolvedValue({});
+  it("sends the GPX file as multipart data", async () => {
+    mocks.parseGpx.mockImplementation(() =>
+      Promise.resolve({
+        data: {},
+        error: undefined,
+        response: new Response(null, { status: 200 }),
+      }),
+    );
     const queryClient = new QueryClient({
       defaultOptions: { mutations: { retry: false } },
     });
@@ -34,8 +38,17 @@ describe("useParseGpx", () => {
     await act(() => result.current.mutateAsync(file));
 
     expect(mocks.parseGpx).toHaveBeenCalledWith(
-      { file },
-      { timeout: 10_000 },
+      "/api/route/parse-gpx/",
+      expect.objectContaining({
+        body: { file },
+        bodySerializer: expect.any(Function),
+      }),
     );
+    const options = mocks.parseGpx.mock.calls[0]?.[1];
+    const formData = options?.bodySerializer?.({
+      file: file as unknown as string,
+    });
+    expect(formData).toBeInstanceOf(FormData);
+    expect(formData?.get("file")).toBe(file);
   });
 });

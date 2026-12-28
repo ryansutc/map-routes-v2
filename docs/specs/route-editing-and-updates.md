@@ -80,7 +80,7 @@ Explain that this information was derived from the GPX file and cannot be change
   - Browser refresh or close
   - Cancel
 - If the form is unchanged, Cancel returns directly to route details.
-- Send changes using the generated Zodios `PATCH` operation.
+- Send changes using the typed `openapi-fetch` `PATCH` operation.
 - After success:
   - Invalidate and refetch the affected route query.
   - Return to the route details page.
@@ -101,7 +101,7 @@ Explain that this information was derived from the GPX file and cannot be change
 ### Read serializer
 
 - Add `updated_at` to the route read serializer.
-- Regenerate the OpenAPI schema and Zodios client after the API changes.
+- Regenerate the OpenAPI snapshot and TypeScript API types after the API changes.
 
 ### Update serializer
 
@@ -224,7 +224,7 @@ DELETE /api/route/:routeId/photos/:photoId/
 - Add the two TanStack Router routes for route-info and photo editing.
 - Reuse or extract the existing route metadata controls where practical, while keeping GPX uploading exclusive to route creation.
 - Reuse the existing photo upload behavior where practical, separating reusable queue/upload logic from route creation.
-- Use generated Zodios operations for route and photo mutations after regenerating types.
+- Use generated OpenAPI types for route and photo mutations after regenerating types.
 - Invalidate the route detail and route-list query data after successful mutations where their displayed data changes.
 - Ensure ownership-dependent controls do not flash for users while authentication state is unresolved.
 
@@ -282,5 +282,5 @@ Cover:
 - Owners can add, rename, and delete photos without changing their locations.
 - Hosted images are deleted when their photo records are deleted whenever a Cloudinary public ID is available.
 - Non-owners cannot access or invoke edit functionality.
-- OpenAPI schemas and generated Zodios types reflect the restricted APIs.
+- OpenAPI schemas and generated TypeScript types reflect the restricted APIs.
 - Relevant backend and frontend tests pass.

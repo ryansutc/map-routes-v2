@@ -1,7 +1,15 @@
 // @vitest-environment jsdom
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { routeQueryKey } from "@/hooks/useRoute";
@@ -15,9 +23,9 @@ const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
 }));
 
-vi.mock("@/api/axiosClient", () => ({
-  zodiosAPI: {
-    route_destroy: mocks.deleteRoute,
+vi.mock("@/api/client", () => ({
+  apiClient: {
+    DELETE: mocks.deleteRoute,
   },
 }));
 
@@ -77,10 +85,14 @@ describe("Edit Route deletion", () => {
   it("shows the danger section only to the owner and canceling makes no request", async () => {
     renderDeleteSection();
 
-    fireEvent.click(await screen.findByRole("button", { name: "Delete route" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Delete route" }),
+    );
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).getByText(/Morning Ridge/)).toBeTruthy();
-    expect(within(dialog).getByText(/track, and photos.*permanently removed/i)).toBeTruthy();
+    expect(
+      within(dialog).getByText(/track, and photos.*permanently removed/i),
+    ).toBeTruthy();
 
     fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
 
@@ -95,13 +107,16 @@ describe("Edit Route deletion", () => {
   it("prevents duplicate confirmation and handles successful deletion", async () => {
     let resolveDelete: (() => void) | undefined;
     mocks.deleteRoute.mockReturnValue(
-      new Promise<void>((resolve) => {
-        resolveDelete = resolve;
+      new Promise((resolve) => {
+        resolveDelete = () =>
+          resolve({ data: undefined, response: { ok: true, status: 204 } });
       }),
     );
     const queryClient = renderDeleteSection();
 
-    fireEvent.click(await screen.findByRole("button", { name: "Delete route" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Delete route" }),
+    );
     const confirm = within(screen.getByRole("dialog")).getByRole("button", {
       name: "Delete route",
     });
@@ -112,30 +127,41 @@ describe("Edit Route deletion", () => {
 
     await waitFor(() => expect(confirm).toHaveProperty("disabled", true));
     expect(mocks.deleteRoute).toHaveBeenCalledTimes(1);
-    expect(mocks.deleteRoute).toHaveBeenCalledWith(undefined, { params: { id: 42 } });
+    expect(mocks.deleteRoute).toHaveBeenCalledWith("/api/route/{id}/", {
+      params: { path: { id: 42 } },
+    });
 
     await act(async () => resolveDelete?.());
-    await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith({ to: "/routes" }));
+    await waitFor(() =>
+      expect(mocks.navigate).toHaveBeenCalledWith({ to: "/routes" }),
+    );
     expect(mocks.beforeNavigate).toHaveBeenCalledOnce();
     expect(queryClient.getQueryData(routeQueryKey(42))).toBeUndefined();
     expect(queryClient.getQueryState(["routes"])?.isInvalidated).toBe(true);
     expect(useToastStore.getState().toasts).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ message: "Route deleted", severity: "success" }),
+        expect.objectContaining({
+          message: "Route deleted",
+          severity: "success",
+        }),
       ]),
     );
   });
 
   it("leaves the owner on the edit page and shows an error when deletion fails", async () => {
-    mocks.deleteRoute.mockRejectedValue({
-      message: "Request failed with status code 503",
-      response: { data: { detail: "Hosted service unavailable." } },
+    mocks.deleteRoute.mockResolvedValue({
+      error: { detail: "Hosted service unavailable." },
+      response: { ok: false, status: 503 },
     });
     const queryClient = renderDeleteSection();
 
-    fireEvent.click(await screen.findByRole("button", { name: "Delete route" }));
     fireEvent.click(
-      within(screen.getByRole("dialog")).getByRole("button", { name: "Delete route" }),
+      await screen.findByRole("button", { name: "Delete route" }),
+    );
+    fireEvent.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "Delete route",
+      }),
     );
 
     const alert = await within(screen.getByRole("dialog")).findByRole("alert");

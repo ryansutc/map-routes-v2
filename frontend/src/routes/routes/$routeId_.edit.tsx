@@ -1,4 +1,5 @@
-import { zodiosAPI } from "@/api/axiosClient";
+import { apiClient } from "@/api/client";
+import { unwrapApiResult } from "@/api/request";
 import { DeleteRouteSection } from "@/components/routes/DeleteRouteSection";
 import {
   ACTIVITY_TYPES,
@@ -130,14 +131,16 @@ function RouteInfoEditor() {
 
   const updateRoute = useMutation({
     mutationFn: (values: FormState) =>
-      zodiosAPI.route_partial_update(
-        {
-          title: normalizeRouteTitle(values.title),
-          activity_type: values.activityType as ActivityType,
-          notes: values.notes.trim(),
-          is_public: values.isPublic,
-        },
-        { params: { id: routeId } },
+      unwrapApiResult(
+        apiClient.PATCH("/api/route/{id}/", {
+          params: { path: { id: routeId } },
+          body: {
+            title: normalizeRouteTitle(values.title),
+            activity_type: values.activityType as ActivityType,
+            notes: values.notes.trim(),
+            is_public: values.isPublic,
+          },
+        }),
       ),
     onSuccess: async () => {
       allowNavigationRef.current = true;
